@@ -1,0 +1,300 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>MNIST Digit Classifier (Draw)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @font-face {
+      font-family: 'N2';
+      src: url('/static/fonts/NEXON Lv2 Gothic OTF Medium.otf') format('opentype');
+      font-style: normal;
+    }
+
+    body {
+      background: #f4f6f8;
+      font-family: 'N2', 'Noto Sans KR', sans-serif;
+      color: #222;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background: #1976d2;
+      color: #fff;
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand img {
+      height: 28px;
+    }
+
+    .brand span {
+      font-size: 18px;
+    }
+
+    .subtext {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .container {
+      width: fit-content;
+      margin: 40px auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      padding: 20px 24px;
+      width: calc(280px + 16px + 380px);
+      transition: all 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #222;
+      margin-bottom: 8px;
+    }
+    .guide {
+      margin-bottom: 20px;
+      color: #555;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .canvas-wrap {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .draw-panel {
+      width: 280px;
+    }
+
+    .canvas-box {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #ccc;
+      background: #fff;
+      width: 280px;
+      height: 280px;
+    }
+
+    canvas#board {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .chart-box {
+      background: linear-gradient(180deg, #e9f7ff 0%, #d3edff 100%);
+      border-radius: 10px;
+      box-shadow: inset 0 0 3px rgba(0,0,0,0.05);
+      padding: 16px;
+      width: 380px;
+      min-height: 280px;
+      box-sizing: border-box;
+    }
+
+    .tools label {
+      font-size: 14px;
+      color: #333;
+    }
+
+    input[type=range] {
+      accent-color: #1976d2;
+    }
+
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      margin-top: 10px;
+    }
+
+    /* 버튼 스타일 통일 */
+    button {
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      width: 90px;              /* 고정 너비로 통일 */
+      height: 34px;             /* 높이도 동일하게 */
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;       /* 세로 줄바꿈 방지 */
+      transition: background 0.2s ease;
+    }
+
+    button:hover {
+      background: #125ea2;
+    }
+
+    .result {
+      margin: 0 0 0 10px;          /* 왼쪽 버튼과의 간격 */
+      font-weight: 600;
+      color: #333;
+      white-space: nowrap;         /* 줄바꿈 방지 */
+      flex-shrink: 0;              /* 결과 글씨가 줄어들지 않게 */
+    }
+
+  </style>
+</head>
+
+<body>
+  <!-- 상단 헤더 -->
+  <header>
+    <div class="brand">
+      <!-- 나중에 실제 로고파일이 있다면 아래 주석 풀고 교체 -->
+      <!-- <img src="/static/logo.png" alt="Logo"> -->
+      <span>AI Handwriting Classifier</span>
+    </div>
+    <div class="subtext">Powered by MNIST Deep Learning Model</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h1>MNIST 손글씨 숫자 인식 (그려서 예측)</h1>
+      <p class="guide">
+        마우스/터치로 캔버스에 <b>진하게</b> 숫자를 그린 뒤 “예측하기”를 눌러보세요.<br/>
+        배경은 흰색, 글씨는 검정색으로 전송됩니다. (서버에서 28×28로 전처리 후 모델 입력)
+      </p>
+
+      <div class="canvas-wrap">
+        <div class="draw-panel">
+          <div class="canvas-box">
+            <canvas id="board" width="280" height="280"></canvas>
+          </div>
+          <div class="tools">
+            <label>펜 굵기
+              <input id="size" type="range" min="8" max="40" value="24"/>
+            </label>
+            <button id="clear" type="button">지우기</button>
+            <button id="predict" type="button">예측하기</button>
+            <div class="result" id="result"></div>  <!-- 여기로 이동 -->
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="chart" width="360" height="250"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const sizeEl = document.getElementById('size');
+    const clearBtn = document.getElementById('clear');
+    const predictBtn = document.getElementById('predict');
+    const resultEl = document.getElementById('result');
+    const chartCtx = document.getElementById('chart').getContext('2d');
+    let chart = null;
+
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000';
+
+    let drawing = false, last = null;
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (e.touches && e.touches[0]) {
+        return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+      }
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function start(e) { drawing = true; ctx.lineWidth = Number(sizeEl.value); last = getPos(e); }
+    function move(e) {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+      e.preventDefault();
+    }
+    function end() { drawing = false; last = null; }
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+
+    clearBtn.addEventListener('click', () => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000';
+      resultEl.textContent = '';
+      if (chart) chart.destroy();
+    });
+
+    predictBtn.addEventListener('click', async () => {
+      resultEl.textContent = '예측 중...';
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      const fd = new FormData();
+      fd.append('file', blob, 'drawn.png');
+      try {
+        const r = await fetch('/predict', { method: 'POST', body: fd });
+        const j = await r.json();
+        if (j.error) { resultEl.textContent = '에러: ' + j.error; return; }
+
+        const probs = j.probabilities.map(p => parseFloat(p) * 100);
+        resultEl.textContent = `예측: ${j.digit} (확률 ${probs[j.digit].toFixed(2)}%)`;
+
+        if (chart) chart.destroy();
+        chart = new Chart(chartCtx, {
+          type: 'bar',
+          data: {
+            labels: [...Array(10).keys()],
+            datasets: [{ 
+              label: '예측 확률 (%)', 
+              data: probs,
+              backgroundColor: '#1976d2'
+            }]
+          },
+          options: {
+            responsive: false,
+            scales: { y: { beginAtZero: true, max: 100 } }
+          }
+        });
+      } catch (e) {
+        resultEl.textContent = '네트워크 에러';
+      }
+    });
+  </script>
+</body>
+</html>
